@@ -71,6 +71,6 @@ Each script writes its figures to `report/figures/` and its numbers to `results/
 
 *To be completed by the group:* each member's roles and approximate percentage.
 
-## Acknowledgments: use of generative AI
+## AI Acknowledgement
 
-*To be completed by the group.* Claude (Anthropic) was used as a coding and writing assistant: it drafted the solver and study scripts and the report text, which the group reviewed, tested and edited.
+Claude AI was used as a coding and writing assistant to draft the solver, study scripts, report text. AI output was reviewed, tested and edited by the group.
