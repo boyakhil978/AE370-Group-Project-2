@@ -1,4 +1,5 @@
 """Shared settings and helpers for the study scripts (not part of the method)."""
+import re
 from pathlib import Path
 
 import matplotlib
@@ -84,7 +85,8 @@ def log_xticks(ax, values, fmt="{:g}"):
     """Major x ticks at the given values with plain labels; no minor labels."""
     from matplotlib.ticker import FixedLocator, FixedFormatter, NullFormatter
     ax.xaxis.set_major_locator(FixedLocator(values))
-    ax.xaxis.set_major_formatter(FixedFormatter([fmt.format(v) for v in values]))
+    labels = [re.sub(r"e([+-])0*(\d)", r"e\1\2", fmt.format(v)) for v in values]
+    ax.xaxis.set_major_formatter(FixedFormatter(labels))
     ax.xaxis.set_minor_formatter(NullFormatter())
 
 

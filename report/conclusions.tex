@@ -1,8 +1,8 @@
 We formulated the free vibration of a cantilever spar with a breathing fatigue crack as a nonlinear IBVP: the Euler--Bernoulli equation with a bilinear rotational-spring interface whose state depends on the solution.
 We solved it with a method of lines built from scratch: Hermite-cubic Galerkin in space and BDF2 in time.
 Each step's nonlinearity reduces to a monotone scalar equation that we solve exactly.
-Verification against exact solutions in the two linear limits confirmed fourth-order spatial and second-order temporal convergence.
-We also showed that an L-stable integrator is essential: the trapezoidal rule, although A-stable and energy-conserving for linear problems, is unstable once the crack switches.
+Verification against exact solutions in the two linear limits confirmed fourth-order spatial convergence and second-order temporal convergence for smooth data; once the crack switches, the temporal order drops to about 1.2.
+We also showed that the time integrator must damp unresolved modes: BDF2's stability region contains the whole imaginary axis and its roots tend to zero as $|w|\to\infty$, whereas the trapezoidal rule is stable but does not damp these modes ($|\zeta|\to1$), and it becomes unstable once the crack switches, even though it conserves energy for linear problems.
 
 For \textbf{Q1}, the breathing crack lowers the fundamental frequency by only 49--73\% of what the same crack would if it stayed open, in close agreement (0.1\%) with a simple bilinear-oscillator estimate.
 In return, it generates super-harmonics that a linear structure cannot produce: up to 13\% second harmonic for deep root cracks.

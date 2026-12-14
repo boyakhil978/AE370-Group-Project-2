@@ -27,8 +27,8 @@ $$
 
 | Piece | Choice | Why |
 |---|---|---|
-| Space | Hermite-cubic Galerkin FE, with a node at $x_c$ and a duplicated slope DOF there | Handles the slope jump naturally through the weak form; $\mathcal{O}(h^4)$ frequencies |
-| Time | **BDF2** (started with backward Euler), written from scratch | Stiff semi-discrete system ($\omega_{\max}\sim h^{-2}$) needs A-stability. Crack switching excites unresolved modes, which need L-stability: the trapezoidal rule blows up |
+| Space | Hermite-cubic Galerkin FE, with a node at $x_c$ and a duplicated slope DOF there | Handles the slope jump naturally through the weak form; $\mathcal{O}(\Delta x^4)$ frequencies |
+| Time | **BDF2** (started with backward Euler), written from scratch | Stiff semi-discrete system ($\omega_{\max}\sim \Delta x^{-2}$): BDF2's stability region contains the whole imaginary axis, and it damps unresolved modes ($|\zeta|\to0$ as $|w|\to\infty$), which crack switching excites. The trapezoidal rule is stable but does not damp them, and it blows up |
 | Each step | Exact solve of $A q + s(g^\top q)\,g = b$ | The only nonlinearity is a monotone scalar law, so the branch is fixed by the sign of one number. No Newton iterations, and $A$ is Cholesky-factored once |
 | Identification | Gauss–Newton shooting on $(x_c, \ln\kappa)$, started from a coarse grid | Every residual is a forward IBVP solve. The misfit has local minima |
 
@@ -75,4 +75,4 @@ Each script writes its figures to `report/figures/` and its numbers to `results/
 
 ## AI Acknowledgement
 
-Claude AI was used as a coding and writing assistant to draft the solver, study scripts, report text. AI output was reviewed, tested and edited by the group.
+Claude AI was used as a coding and writing assistant to explore candidate methods and to draft the solver, study scripts and report text. The group recast the method in the course framework (weak form, Galerkin, stability regions in $w=\Delta t\lambda$, local truncation error), and reviewed, tested and edited all AI output.
