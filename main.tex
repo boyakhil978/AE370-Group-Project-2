@@ -22,7 +22,7 @@
 
 \title{Listening for a Breathing Crack:\\
 Simulating and Identifying a Fatigue Crack in a Cantilever Spar}
-\author{Akhil Boyapati \and \TODO{member 2} \and \TODO{member 3} \and \TODO{member 4}\\[4pt]
+\author{Akhil Boyapati \and Jammir Aloya \and Zohair Hasson \and Jeehyung Yoo\\[4pt]
 \small AE 370 Aerospace Numerical Methods, Group Project 2, Fall 2026}
 \date{December 2026}
 
@@ -53,9 +53,6 @@ A real fatigue crack, however, is not always open.
 When the bending moment at the crack pulls the cracked face apart, the crack opens and the section is compliant.
 When the moment pushes the faces together, the crack closes and the section carries load almost as if it were intact.
 The beam's stiffness therefore switches back and forth during every vibration cycle, so a \emph{breathing} crack makes an otherwise linear structure nonlinear~\cite{chondros2001}.
-
-\paragraph{How we arrived at this problem.}
-\TODO{In a few sentences, describe the group's iteration: which IBVPs you considered first, what turned out intractable or uninteresting, and how you scoped down to the breathing-crack cantilever. This iteration is graded under the premise.}
 
 This raises the questions that drive our project:
 \begin{enumerate}
@@ -120,6 +117,7 @@ With breathing, the boundary condition at $x_c$ switches at times that depend on
 The modes of the open and closed beams are different, so they couple at every switch and the solution cannot be written as a superposition of modes.
 The questions above concern the time history: the switching produces harmonics, and identification compares whole tip-displacement histories.
 Both therefore require time-marching the PDE.
+Additionally, this time-dependent system that depends on the solution itself (as well as the boundary condition) is what prevented our group from using this premise for group project 1 (i.e. too complex for an IVP), which is where the idea for this group project came from.
 Identification (Q2) additionally needs many forward solves, so the solver must also be cheap.
 
 %======================================================================
@@ -243,17 +241,16 @@ We choose $N=20$ and $\dt=10^{-3}$: the spatial error is then negligible, the to
 %======================================================================
 \section*{Contributions}
 %======================================================================
-\TODO{Each member's role and approximate percentage; every member must contribute to at least one of the premise, method, implementation, or results.}
 
 \begin{center}\small
 \begin{tabular}{lll}
   \toprule
   Member & Main contributions & Share\\
   \midrule
-  Akhil Boyapati & \TODO{} & \TODO{}\%\\
-  \TODO{member 2} & \TODO{} & \TODO{}\%\\
-  \TODO{member 3} & \TODO{} & \TODO{}\%\\
-  \TODO{member 4} & \TODO{} & \TODO{}\%\\
+  Akhil Boyapati & Premise, implementation & 25\%\\
+  Jammir Aloya & method, implementation & 25\%\\
+  Zohair Hasson & method, results & 25\%\\
+  Jeehyung Yoo & Premise, results & 25\%\\
   \bottomrule
 \end{tabular}
 \end{center}
@@ -264,8 +261,8 @@ The package \texttt{crackbeam/} implements the method: the mesh and operators (\
 The scripts in \texttt{studies/} produce every figure and number in this report: \texttt{verification.py}, \texttt{dynamics.py}, and \texttt{identification.py}, which write their numbers to \texttt{results/*.json}.
 \texttt{python -m studies.run\_all} regenerates everything from the repository root, and \texttt{python -m pytest} runs the unit checks, which also run automatically on GitHub for every push.
 
-\section*{Acknowledgments}
-\TODO{Describe how generative AI was used. Draft: We used Claude (Anthropic) as a coding and writing assistant: to explore crack models and time integrators, to draft the solver and study scripts (which we reviewed, tested and debugged, including diagnosing the trapezoidal-rule instability), to generate figures, and to draft and edit report text. All derivations were checked by the group.}
+\section*{AI Acknowledgment}
+Claude AI was used as a coding and writing assistant to draft the solver, draft the study scripts, generate figures, and draft report text. AI output was reviewed, tested and edited by the group.
 
 \begin{thebibliography}{9}\small
 \bibitem{dimarogonas1996} A.~D. Dimarogonas, ``Vibration of cracked structures: a state of the art review,'' \emph{Engineering Fracture Mechanics}, 55(5):831--857, 1996.
