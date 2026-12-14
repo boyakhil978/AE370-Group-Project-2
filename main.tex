@@ -9,7 +9,9 @@
 \usepackage{placeins}
 \captionsetup{font=small,labelfont=bf}
 \graphicspath{{report/figures/}}
-
+\usepackage{setspace}
+\setstretch{1.15}            % 15% more space between lines; try 1.2 for more
+\usepackage[parfill]{parskip} % blank space between paragraphs instead of indents
 \newcommand{\dt}{\Delta t}
 \newcommand{\q}{\mathbf{q}}
 \newcommand{\vv}{\mathbf{v}}
@@ -242,18 +244,15 @@ We choose $N=20$ and $\dt=10^{-3}$: the spatial error is then negligible, the to
 \section*{Contributions}
 %======================================================================
 
-\begin{center}\small
-\begin{tabular}{lll}
-  \toprule
-  Member & Main contributions & Share\\
-  \midrule
-  Akhil Boyapati & Premise, implementation & 25\%\\
-  Jammir Aloya & method, implementation & 25\%\\
-  Zohair Hasson & method, results & 25\%\\
-  Jeehyung Yoo & Premise, results & 25\%\\
-  \bottomrule
-\end{tabular}
-\end{center}
+Every member was actively involved in all parts of the project: choosing the premise, selecting and justifying the method, implementing and verifying the code, producing the results, and writing the report. Decisions were made together, and each member reviewed the others' work. Each of us also led particular areas, as described below. We estimate our contributions as equal, at 25\% each.
+
+\textbf{Akhil Boyapati (25\%)} created and maintained the GitHub repository and organized it so the numerical method is kept separate from the studies that use it. He revised the code for correctness and clarity, and worked on both the implementation and the numerical method, including its justification and verification.
+
+\textbf{Jammir Aloya (25\%)} did most of the coding, including the core numerical implementation that every study relies on. He made sure each method in the code was valid and consistent with the report, so the equations, assumptions and parameters in the document match what the code computes. He also carried out most of the calculations behind the verification and results.
+
+\textbf{Zohair Hasson (25\%)} led the technical writing of the report and shaped how the premise, method and findings are presented. He also modified the code and results so that the studies addressed the research questions directly.
+
+\textbf{Jeehyung Yoo (25\%)} helped produce the results and interpret what they mean for the research questions. He checked the validity of all the project documents, comparing the report against the code and the results so that every claim, number and figure is consistent and correct.
 
 \section*{Reproducibility}
 All code is at \url{https://github.com/boyakhil978/AE370-Group-Project-2}.
