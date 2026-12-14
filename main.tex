@@ -35,7 +35,7 @@ This makes the structure's stiffness depend on its own deformation, so a cracked
 We model a cantilever with a breathing crack as an initial boundary value problem: the Euler--Bernoulli beam equation with a crack modelled as a bilinear rotational spring.
 We solve it with Hermite-cubic finite elements in space and the second-order backward differentiation formula (BDF2) in time.
 The only nonlinearity in each time step is a monotone scalar law, so we solve the algebraic system exactly, with no Newton iterations.
-We verify the solver against exact solutions in the two linear limits and show $\mathcal{O}(h^4)$ convergence in space and $\mathcal{O}(\dt^2)$ in time.
+We verify the solver against exact solutions in the two linear limits and show $\mathcal{O}(\Delta x^4)$ convergence in space; in time the scheme is second order for smooth data and converges at about order 1.2 once the crack switches.
 We also show why the energy-conserving trapezoidal rule is unstable for this problem while BDF2 is not.
 With the solver, we (i) map how crack location and stiffness change the beam's frequency and harmonic content, and (ii) identify the crack from tip-displacement data by Gauss--Newton shooting.
 A breathing crack lowers the frequency by only 49--73\% as much as an always-open crack, but it generates harmonics that a linear structure cannot produce.
@@ -170,7 +170,7 @@ Fig.~\ref{fig:time}(b) separates them.
   On a step that contains a switch this fails: the crack law changes branch, and with a rigid closed state the rate of change of $\delta$ jumps.
   The truncation error on those steps is therefore larger than $\mathcal{O}(\dt^2)$.
   To isolate this effect, we started a breathing run from a single smooth exact mode.
-  It still converges at only about 1 overall (per-halving rates 0.6--1.5), while the breathing release converges at 1.2.
+  It still converges at only about 1 overall (per-halving rates 0.5--1.5), while the breathing release converges at 1.2.
 \end{itemize}
 The scheme is therefore second order where the solution is smooth (Fig.~\ref{fig:time}(a)).
 The lower rates come from the solution, not from the implementation.
@@ -232,12 +232,12 @@ We choose $N=20$ and $\dt=10^{-3}$: the spatial error is then negligible, the to
 %======================================================================
 \input{report/results.tex}
 
-\FloatBarrier
 %======================================================================
 \section{Conclusions}
 %======================================================================
 \input{report/conclusions.tex}
 
+\FloatBarrier
 %======================================================================
 \section*{Contributions}
 %======================================================================
@@ -259,7 +259,11 @@ We choose $N=20$ and $\dt=10^{-3}$: the spatial error is then negligible, the to
 All code is at \url{https://github.com/boyakhil978/AE370-Group-Project-2}.
 The package \texttt{crackbeam/} implements the method: the mesh and operators (\texttt{model.py}), the time integrators and the exact step solve (\texttt{integrator.py}), the exact linear-limit solutions (\texttt{analytic.py}), and Gauss--Newton shooting (\texttt{identify.py}).
 The scripts in \texttt{studies/} produce every figure and number in this report: \texttt{verification.py}, \texttt{dynamics.py}, and \texttt{identification.py}, which write their numbers to \texttt{results/*.json}.
-\texttt{python -m studies.run\_all} regenerates everything from the repository root, and \texttt{python -m pytest} runs the unit checks, which also run automatically on GitHub for every push.
+From the repository root,
+\begin{center}
+  \texttt{python -m studies.run\_all} \qquad and \qquad \texttt{python -m pytest}
+\end{center}
+regenerate everything and run the unit checks; the checks also run automatically on GitHub for every push.
 
 \section*{AI Acknowledgment}
 Claude AI was used as a coding and writing assistant to draft the solver, draft the study scripts, generate figures, and draft report text. AI output was reviewed, tested and edited by the group.

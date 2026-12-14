@@ -86,7 +86,7 @@ The highest frequency grows as $\omega_{\max}\approx62/\Delta x^2$, while the re
 For $N=20$ the stiffness ratio is $\mathcal{R}_s=\max_j|\lambda_j|/\min_j|\lambda_j|=8.2\times10^3$, and it grows like $n^2$.
 An explicit method must keep every $w=\Delta t\lambda_j$ inside its stability region.
 For RK4 the region reaches only to $|w|\le2.83$ along the imaginary axis, so $\dt\le2.83/\omega_{\max}=1.1\times10^{-4}$ (Fig.~\ref{fig:stability}(a)).
-Over $t\in[0,10]$, that is about $9\times10^4$ steps of 4 stages each, against $10^4$ BDF2 steps of one triangular solve each.
+Over $t\in[0,10]$, that is about $9\times10^4$ steps of 4 stages each, against $10^4$ BDF2 steps of one pair of triangular solves each.
 Unlike a wave equation, where the explicit limit shrinks like $\Delta x$, here it shrinks like $\Delta x^2$, so refining the mesh makes an explicit method much more expensive.
 We therefore want an implicit method whose stability region contains the whole negative real axis and, because our eigenvalues are imaginary, the whole imaginary axis.
 Then $\dt$ is chosen for accuracy alone.
@@ -98,7 +98,7 @@ That is harmless for a linear problem, but here every crack switch excites exact
 Their sign flips make $\delta$ change sign every step, which re-triggers the switch, and each switch injects energy.
 In our runs the trapezoidal method switched the crack 1{,}638 times in $t\le10$, against 10 physical switches for BDF2, and blew up (Fig.~\ref{fig:energy}).
 The mechanism needs both switching and a very stiff closed state.
-With a finite closed-crack stiffness of $10^3$ it stays stable at these settings, at $10^6$ the energy grows by a factor of $5\times10^5$, and with the crack permanently closed (no switching) it conserves energy to $4\times10^{-11}$.
+With a finite closed-crack stiffness of $10^3$ it stays stable at these settings, at $10^6$ the energy grows by a factor of $5\times10^5$, and with the crack permanently closed (no switching) it conserves energy to round-off (about $10^{-11}$).
 We therefore need a method that damps $|\zeta|\to0$ as $|w|\to\infty$.
 
 \emph{BDF2.}
@@ -124,7 +124,7 @@ Seeking $u_k=\zeta^k$ yields
 Both roots satisfy $|\zeta|\le1$ for every $w$ with $\mathrm{Re}\,w\le0$, so the region contains the whole negative real axis and the whole imaginary axis.
 As $|w|\to\infty$ both roots tend to $0$, so unresolved modes are strongly damped.
 For a resolved oscillation $w=i\theta$ the principal root has $|\zeta|\approx1-\theta^4/4$ and phase error $\approx-\theta^3/3$ per step.
-With $\dt=10^{-3}$, modes~1 and~2 ($\theta=0.003$, $0.022$) lose less than $2\times10^{-5}$ of their amplitude per period.
+With $\dt=10^{-3}$, modes~1 and~2 ($\theta=0.0035$, $0.022$) lose less than $2\times10^{-5}$ of their amplitude per period.
 The mesh-scale modes ($\theta\approx25$, $|\zeta|=0.17$) shrink by about $6\times$ per step.
 \emph{Start-up.}
 BDF2 needs two starting values, so the first step uses backward Euler.
