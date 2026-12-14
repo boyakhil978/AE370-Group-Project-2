@@ -54,3 +54,20 @@ def test_breathing_is_stable_and_switches():
     s = simulate(mesh, p, q0, 0 * q0, 1e-3, 5.0)
     assert np.all(s.energy <= s.energy[0] * (1 + 1e-9))     # BDF2 never adds energy here
     assert np.any(s.dtheta > 0) and np.any(s.dtheta == 0)   # both open and closed phases
+
+
+@pytest.mark.parametrize("scheme", ["bdf2", "trap"])
+def test_second_order_in_time(scheme):
+    # Linear limit from an exact mode: halving dt must cut the error by about 4.
+    x_c, kappa = 0.3, 5.0
+    om = analytic.frequencies(x_c, kappa, 1)[0]
+    phi, dl, dr = analytic.mode_shape(x_c, kappa, om)
+    mesh = build_mesh(16, x_c)
+    q0 = nodal_values(mesh, phi, dl, dr)
+    p = CrackParams(x_c, kappa, kappa)
+    errs = []
+    for dt in (4e-3, 2e-3):
+        s = simulate(mesh, p, q0, 0 * q0, dt, 4.0, scheme=scheme)
+        errs.append(np.max(np.abs(s.tip - np.cos(om * s.t))))
+    order = np.log2(errs[0] / errs[1])
+    assert 1.8 < order < 2.2

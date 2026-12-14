@@ -3,7 +3,7 @@
 \subsection{Q1: What a breathing crack does to the free response}
 
 \paragraph{The breathing signature.}
-Figure~\ref{fig:response}(a) compares the release response of an intact beam, a beam with an always-open crack, and a beam with a breathing crack ($x_c=0.25$, $\kappa=2$, roughly a 60\% deep crack).
+Figure~\ref{fig:response}(a) compares the release response of an intact beam, a beam with an always-open crack, and a beam with a breathing crack ($x_c=0.25$, $\kappa=2$, roughly a 70\% deep crack for $L/h=20$).
 The breathing beam is soft while the crack is open (shaded, positive tip deflection) and as stiff as the intact beam while it is closed.
 Its response is therefore asymmetric: each open half-cycle is long and has a large amplitude, and each closed half-cycle is short and has a small amplitude (about 73\% of the open amplitude).
 That asymmetry is a \emph{static} signature: the mean tip deflection is shifted towards the open side.
@@ -47,7 +47,7 @@ These are typical early-stage fatigue cracks, and such small shifts are comparab
 The second-harmonic ratio (b) reaches 12.9\% for deep root cracks.
 Its advantage is that it needs no baseline: an intact linear beam has no second harmonic, so its presence alone flags a breathing crack.
 It has one unexpected feature: for cracks near midspan, the second harmonic of the \emph{tip} deflection almost vanishes ($A_2/A_1\le2.2\%$ at $x_c=0.5$ for every $\kappa$), even though the frequency drop there is still clear.
-We checked that this is not a numerical artefact.
+We checked that this is not a numerical artefact (\texttt{midspan\_check} in \texttt{studies/dynamics.py}).
 It is unchanged when $N$ and $\dt$ are refined, and the phase of $A_2$ flips sign between $x_c=0.5$ and $0.55$, so the harmonic passes through zero.
 A plausible explanation is that two contributions to the tip's second harmonic cancel there.
 One is the distortion of the modal amplitude, which a single-mode bilinear oscillator also shows.
@@ -62,8 +62,8 @@ In practice, a single tip sensor is blind to the harmonic signature of a midspan
 \end{figure}
 
 \subsection{Q2: Identifying the crack from tip data}\label{sec:id}
-We generate synthetic measurements by simulating a breathing crack at $x_c=0.25$, $\kappa=3$ (about 55\% depth for $L/h=20$) on a finer discretisation ($N=40$, $\dt=5\times10^{-4}$), so that the data and the model differ (no ``inverse crime'').
-We sample the tip deflection every $0.02$ over $t\in[0,10]$, about six periods, and add Gaussian noise with standard deviation equal to $\eta$ times the peak deflection.
+We generate synthetic measurements by simulating a breathing crack at $x_c=0.25$, $\kappa=3$ (about 65\% depth for $L/h=20$) on a finer discretisation ($N=40$, $\dt=5\times10^{-4}$), so that the data and the model differ (no ``inverse crime'').
+We sample the tip deflection every $0.02$ over $t\in[0,10]$, about five periods, and add Gaussian noise with standard deviation equal to $\eta$ times the peak deflection.
 
 \paragraph{The misfit landscape.}
 Figure~\ref{fig:landscape} shows the RMS misfit of the breathing model over $(x_c,\kappa)$ for noise-free data.

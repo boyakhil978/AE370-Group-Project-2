@@ -47,10 +47,12 @@ studies/                   # scripts that use crackbeam/ to produce every figure
   verification.py          #   convergence in space and time, exact-solution checks, energy
   dynamics.py              #   results: frequency drop and harmonics vs (x_c, kappa)
   identification.py        #   results: misfit landscape, noise study, breathing vs linear model
+  run_all.py               #   runs the three studies in order
 tests/test_crackbeam.py    # fast unit checks (statics vs beam theory, exact modes, solver)
-report/figures/            # generated figures used by main.tex
-results/                   # generated numbers (JSON) and run logs
-main.tex                   # report
+report/                    # report sections (method, results, conclusions) and generated figures
+results/                   # generated numbers (JSON) and run logs; every number in the report is here
+.github/workflows/         # runs the unit tests on every push
+main.tex                   # report (compiled on Overleaf)
 ```
 
 ## Reproducing the results
@@ -59,11 +61,11 @@ From the repository root:
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                    # unit checks (about 10 s)
-python -m studies.verification        # about 1.5 min
-python -m studies.dynamics             # about 5 min
-python -m studies.identification       # about 15 min (caches its model grids in results/)
+python -m pytest -q                    # unit checks, including the BDF2 order test
+python -m studies.run_all              # every figure and number (about 25 min)
 ```
+
+Or run one study at a time: `python -m studies.verification` (about 5 min), `studies.dynamics` (about 5 min), `studies.identification` (about 15 min; it caches its model grids in `results/`).
 
 Each script writes its figures to `report/figures/` and its numbers to `results/`.
 

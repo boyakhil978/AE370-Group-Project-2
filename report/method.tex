@@ -1,0 +1,185 @@
+% Numerical method section, included from main.tex.
+We use the method of lines.
+A Galerkin discretisation in space turns the IBVP into a system of ODEs in time, and we march that system with BDF2.
+
+\subsection{Weak form}\label{sec:weak}
+We follow the three steps for building a weak form.
+
+\emph{Step 1: put the essential conditions into the space $\mathcal{V}$.}
+The clamp fixes the deflection and the slope at the root, and the crack cannot tear the beam apart, so the deflection is continuous at $x_c$.
+These conditions constrain $w$ itself, so they are \emph{essential}, and we build them into the space of admissible functions:
+\begin{equation}
+  \mathcal{V}=\Big\{v:\ v\in H^2(0,x_c)\ \text{and}\ v\in H^2(x_c,1),\ \ v(0)=v_x(0)=0,\ \ [\![v]\!]=0\Big\}.
+\end{equation}
+The slope is \emph{not} required to be continuous at $x_c$, because the crack lets it jump.
+The free-tip conditions, the continuity of moment and shear, and the crack law~\eqref{eq:law} all involve $w_{xx}$ or $w_{xxx}$.
+They are \emph{natural} conditions: they will enter through the weak form instead of being imposed on $\mathcal{V}$.
+
+\emph{Step 2: make the residual orthogonal to $\mathcal{V}$.}
+For $w(\cdot,t)\in\mathcal{V}$ we require the residual of~\eqref{eq:pde} to be orthogonal to every $v\in\mathcal{V}$:
+\begin{equation}
+  \int_{(0,x_c)\cup(x_c,1)}\big(w_{tt}+c\,w_t+w_{xxxx}-f\big)\,v\,dx=0\qquad\forall v\in\mathcal{V}.
+\end{equation}
+
+\emph{Step 3: integrate by parts and use the natural conditions.}
+Integrating the $w_{xxxx}v$ term by parts twice on each segment gives
+$\int w_{xx}v_{xx}\,dx+\big[w_{xxx}v-w_{xx}v_x\big]$, with boundary terms at $x=0$, $x_c^\pm$ and $1$.
+The terms at $x=0$ vanish because $v(0)=v_x(0)=0$, and those at $x=1$ vanish because $w_{xx}=w_{xxx}=0$ there (free tip).
+At the crack, the shear terms cancel because $w_{xxx}$ and $v$ are both continuous.
+The moment terms combine, using the continuity of $w_{xx}$ and the crack law $w_{xx}(x_c)=s(\delta)$, into $s\big([\![w_x]\!]\big)\,[\![v_x]\!]$.
+The weak form is therefore: find $w(\cdot,t)\in\mathcal{V}$ such that
+\begin{equation}
+  m(w_{tt},v)+c\,m(w_t,v)+a(w,v)=\ell(v)\qquad\forall v\in\mathcal{V},
+  \label{eq:weak}
+\end{equation}
+\begin{equation}
+  m(u,v)=\int_0^1 uv\,dx,\qquad
+  a(w,v)=\int_{(0,x_c)\cup(x_c,1)}w_{xx}v_{xx}\,dx+s\big([\![w_x]\!]\big)\,[\![v_x]\!],\qquad
+  \ell(v)=\int_0^1 fv\,dx .
+\end{equation}
+The crack is a natural condition handled exactly like a spring boundary condition (such as a spring at a trailing edge).
+It adds the spring's contribution to $a(\cdot,\cdot)$: for an open crack it is $\kappa[\![w_x]\!][\![v_x]\!]$, so $\tfrac12 a(w,w)$ is the bending energy plus the spring energy $\tfrac12\kappa\delta^2$.
+Breathing makes $a$ nonlinear in $w$ only through the scalar $\delta=[\![w_x]\!]$.
+
+\subsection{Spatial discretisation: Galerkin with Hermite cubics}
+\emph{Basis.}
+We divide each segment into uniform elements ($N$ in total, with a node exactly at $x_c$, element length $\Delta x\approx1/N$).
+We take $\mathcal{V}_h\subset\mathcal{V}$ as the piecewise cubics with continuous deflection and slope at every node except $x_c$, where the slope is duplicated.
+The basis functions $\phi_j$ are the Hermite cubics, so each node carries a deflection $w_i$ and a slope $\theta_i$, and the crack node carries two slopes, $\theta_c^-$ and $\theta_c^+$.
+Removing the two clamped degrees of freedom leaves $n=2N+1$ unknowns.
+Hermite cubics are the simplest functions with square-integrable second derivatives, which is what $a(\cdot,\cdot)$ requires.
+
+\emph{Weights that move.}
+For a time-dependent problem we keep the basis fixed and let the weights depend on time:
+\begin{equation}
+  w_h(x,t)=\sum_{j=1}^{n}q_j(t)\,\phi_j(x).
+\end{equation}
+Substituting into~\eqref{eq:weak} with $v=\phi_i$, $i=1,\dots,n$, gives $n$ ODEs for the moving weights $\q(t)$:
+\begin{equation}
+  \M\ddot{\q}+c\,\M\dot{\q}+\K\q+s(\g^{\!\top}\q)\,\g=\F(t),\qquad
+  M_{ij}=m(\phi_j,\phi_i),\ \ K_{ij}=\int\phi_j''\phi_i''\,dx,\ \ F_i=\ell(\phi_i),
+  \label{eq:semi}
+\end{equation}
+where $\g$ picks out the slope jump, $\delta=\g^{\!\top}\q=\theta_c^+-\theta_c^-$.
+The mass matrix $\M$ comes from the time derivatives acting on the moving weights.
+$\M$ and $\K$ are assembled from the standard $4\times4$ element matrices~\cite{strangfix}.
+The crack enters only through the rank-one term $s\,\g$.
+
+\emph{Accuracy.}
+C\'ea's lemma states that the Galerkin solution is, up to a constant, the best approximation from $\mathcal{V}_h$ in the energy norm $\|v\|_a=a(v,v)^{1/2}$.
+For cubics the best energy-norm (second-derivative) error is $\mathcal{O}(\Delta x^2)$.
+Natural frequencies are Rayleigh quotients, so their error is the \emph{square} of the energy-norm error, giving $\mathcal{O}(\Delta x^4)$~\cite{strangfix}.
+The deflection itself also converges at $\mathcal{O}(\Delta x^4)$.
+We confirm both rates in Sec.~\ref{sec:verify}.
+
+\emph{Energy.}
+With $\Phi(\delta)=\int_0^\delta s$, the semi-discrete energy $E=\tfrac12\dot\q^\top\M\dot\q+\tfrac12\q^\top\K\q+\Phi(\g^\top\q)$ satisfies $\dot E=-c\,\dot\q^\top\M\dot\q\le 0$.
+The undamped system therefore conserves energy, which gives an independent check of the breathing case.
+
+\subsection{Time integration: choosing BDF2}\label{sec:time}
+We write~\eqref{eq:semi} as the first-order system $\mathbf{u}=(\q,\vv)$, $\dot\q=\vv$, $\M\dot\vv=\F-c\M\vv-\K\q-s\g$.
+On either branch of the crack law, the system is linear, and its eigenvalues are $\lambda_j=\pm i\omega_j$ (for $c=0$).
+Two properties of these eigenvalues decide the method.
+
+\emph{The system is stiff.}
+The highest frequency grows as $\omega_{\max}\approx62/\Delta x^2$, while the response we care about lives at $\omega_1\approx3$.
+For $N=20$ the stiffness ratio is $\mathcal{R}_s=\max_j|\lambda_j|/\min_j|\lambda_j|=8.2\times10^3$, and it grows like $n^2$.
+An explicit method must keep every $w=\Delta t\lambda_j$ inside its stability region.
+For RK4 the region reaches only to $|w|\le2.83$ along the imaginary axis, so $\dt\le2.83/\omega_{\max}=1.1\times10^{-4}$ (Fig.~\ref{fig:stability}(a)).
+Over $t\in[0,10]$, that is about $9\times10^4$ steps of 4 stages each, against $10^4$ BDF2 steps of one triangular solve each.
+Unlike a wave equation, where the explicit limit shrinks like $\Delta x$, here it shrinks like $\Delta x^2$, so refining the mesh makes an explicit method much more expensive.
+We therefore want an implicit method whose stability region contains the whole negative real axis and, because our eigenvalues are imaginary, the whole imaginary axis.
+Then $\dt$ is chosen for accuracy alone.
+
+\emph{Stable is not the same as damped.}
+The trapezoidal method satisfies this: its amplification factor $\zeta=(1+w/2)/(1-w/2)$ has $|\zeta|=1$ on the entire imaginary axis.
+But that also means it never damps anything: as $|w|\to\infty$, $\zeta\to-1$, so a mode with $\omega\dt\gg1$ keeps its amplitude and flips sign every step (Fig.~\ref{fig:stability}(b)).
+That is harmless for a linear problem, but here every crack switch excites exactly these unresolved mesh-scale modes.
+Their sign flips make $\delta$ change sign every step, which re-triggers the switch, and each switch injects energy.
+In our runs the trapezoidal method switched the crack 1{,}638 times in $t\le10$, against 10 physical switches for BDF2, and blew up (Fig.~\ref{fig:energy}).
+The mechanism needs both switching and a very stiff closed state.
+With a finite closed-crack stiffness of $10^3$ it stays stable at these settings, at $10^6$ the energy grows by a factor of $5\times10^5$, and with the crack permanently closed (no switching) it conserves energy to $4\times10^{-11}$.
+We therefore need a method that damps $|\zeta|\to0$ as $|w|\to\infty$.
+
+\emph{BDF2.}
+The two-step backward differentiation formula is the simplest second-order method with this property:
+\begin{equation}
+  3\mathbf{u}_{k+1}-4\mathbf{u}_k+\mathbf{u}_{k-1}=2\dt\,\mathbf{f}(t_{k+1},\mathbf{u}_{k+1}).
+  \label{eq:bdf2}
+\end{equation}
+It follows from differentiating the quadratic through $(t_{k-1},\mathbf{u}_{k-1})$, $(t_k,\mathbf{u}_k)$, $(t_{k+1},\mathbf{u}_{k+1})$ at $t_{k+1}$.
+\emph{Truncation error.}
+Substituting the exact solution and dividing by $2\dt$, Taylor expansion about $t_{k+1}$ gives
+\begin{equation}
+  \tau_k=\frac{3u(t_{k+1})-4u(t_k)+u(t_{k-1})}{2\dt}-f\big(u(t_{k+1})\big)=-\frac{\dt^2}{3}\,u^{\prime\prime\prime}(t_{k+1})+\mathcal{O}(\dt^3),
+  \label{eq:tau}
+\end{equation}
+so the method is second order.
+\emph{Stability.}
+For the model problem $u'=\lambda u$ with $w=\dt\lambda$, the method gives $3u_{k+1}-4u_k+u_{k-1}=2w\,u_{k+1}$.
+Seeking $u_k=\zeta^k$ yields
+\begin{equation}
+  3\zeta^2-4\zeta+1=2w\zeta^2 .
+\end{equation}
+Both roots satisfy $|\zeta|\le1$ for every $w$ with $\mathrm{Re}\,w\le0$, so the region contains the whole negative real axis and the whole imaginary axis.
+As $|w|\to\infty$ both roots tend to $0$, so unresolved modes are strongly damped.
+For a resolved oscillation $w=i\theta$ the principal root has $|\zeta|\approx1-\theta^4/4$ and phase error $\approx-\theta^3/3$ per step.
+With $\dt=10^{-3}$, modes~1 and~2 ($\theta=0.003$, $0.022$) lose less than $2\times10^{-5}$ of their amplitude per period.
+The mesh-scale modes ($\theta\approx25$, $|\zeta|=0.17$) shrink by about $6\times$ per step.
+\emph{Start-up.}
+BDF2 needs two starting values, so the first step uses backward Euler.
+Its local error is one order lower, but it is taken only once, so the global order remains two.
+
+\subsection{The algebraic problem at each step, solved exactly}
+Applying~\eqref{eq:bdf2} to $(\q,\vv)$ with $\gamma=\tfrac23\dt$, $\hat\q=\tfrac43\q_k-\tfrac13\q_{k-1}$, $\hat\vv=\tfrac43\vv_k-\tfrac13\vv_{k-1}$, and eliminating $\vv_{k+1}=(\q_{k+1}-\hat\q)/\gamma$, gives one equation for $\q_{k+1}$:
+\begin{equation}
+  \A\,\q_{k+1}+s(\g^{\!\top}\q_{k+1})\,\g=\mathbf{b}_k,\qquad
+  \A=\frac{\M}{\gamma^2}+\frac{c\M}{\gamma}+\K,\quad
+  \mathbf{b}_k=\F_{k+1}+\M\Big(\frac{\hat\q}{\gamma^2}+\frac{\hat\vv}{\gamma}\Big)+\frac{c\M\hat\q}{\gamma}.
+  \label{eq:step}
+\end{equation}
+This is nonlinear, but only through one scalar.
+Let $\mathbf{z}=\A^{-1}\g$, $\alpha=\g^\top\mathbf{z}>0$ and $\beta=\g^\top\A^{-1}\mathbf{b}_k$.
+Since $\q_{k+1}=\A^{-1}\mathbf{b}_k-s\,\mathbf{z}$, the jump $\delta=\g^\top\q_{k+1}$ satisfies $\delta+\alpha\,s(\delta)=\beta$.
+The left-hand side is strictly increasing ($\A$ is symmetric positive definite and $s$ is non-decreasing), so there is exactly one solution, and $\delta$ has the sign of $\beta$.
+The sign of $\beta$ therefore selects the branch:
+\begin{equation}
+  \beta>0:\ \ \delta=\frac{\beta}{1+\alpha\kappa},\ \ s=\kappa\delta;\qquad
+  \beta\le0:\ \ \delta=0,\ \ s=\beta/\alpha\quad(\kappa_{\rm cl}=\infty).
+\end{equation}
+$\A$ does not change between steps, so we factor it once by Cholesky decomposition and precompute $\mathbf{z}$.
+Each step then costs one pair of triangular solves, with no Newton iteration.
+The static initial condition~\eqref{eq:ic} is solved in the same way, with $\A=\K+\kappa\g\g^\top$.
+
+\subsection{Algorithm summary}
+\noindent\fbox{\parbox{0.97\linewidth}{
+\textbf{Input:} $N$, $\dt$, $T$, $x_c$, $\kappa$, $c$, load $f_0$.
+\begin{enumerate}\setlength\itemsep{1pt}
+  \item Build a mesh with a node at $x_c$; assemble $\M$, $\K$, $\g$ (Hermite elements, duplicated slope at the crack); remove the clamped degrees of freedom.
+  \item Initial condition: solve $\K\q_0+s(\g^\top\q_0)\g=\F_0$ (exact bilinear solve), set $\vv_0=0$.
+  \item Step 1 (backward Euler): solve $(\M/\dt^2+c\M/\dt+\K)\q_1+s\,\g=\F_1+\M(\q_0/\dt^2+\vv_0/\dt)+c\M\q_0/\dt$; set $\vv_1=(\q_1-\q_0)/\dt$.
+  \item Factor $\A=\M/\gamma^2+c\M/\gamma+\K$ ($\gamma=2\dt/3$), compute $\mathbf{z}=\A^{-1}\g$ and $\alpha=\g^\top\mathbf{z}$.
+  \item For $k=1,2,\dots$: form $\hat\q,\hat\vv,\mathbf{b}_k$; compute $\q^\ast=\A^{-1}\mathbf{b}_k$ and $\beta=\g^\top\q^\ast$; select the branch from the sign of $\beta$ and compute $s$; set $\q_{k+1}=\q^\ast-s\mathbf{z}$ and $\vv_{k+1}=(\q_{k+1}-\hat\q)/\gamma$.
+  \item Output the tip deflection $w(1,t_k)=(\q_k)_{\rm tip}$, the crack opening $\delta_k$, and the energy $E_k$.
+\end{enumerate}}}
+
+\smallskip
+The algebraic solves use \texttt{scipy.linalg.cho\_factor}/\texttt{cho\_solve}; all time stepping is our own code (\texttt{crackbeam/integrator.py}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{verify_stability}
+  \caption{(a) Stability regions in the $w=\dt\lambda$ plane: RK4 (inside the orange curve), trapezoidal (left half-plane), BDF2 (outside the blue curve). The dots are $\dt\lambda_j$ for the first eight modes ($N=20$, $\dt=10^{-3}$); the remaining modes extend up the imaginary axis to $\dt\,\omega_{\max}\approx25$. (b) Amplification $|\zeta|$ per step along the imaginary axis; grey lines mark the $\dt\,\omega_j$ of all 41 modes. RK4 is unstable beyond $\theta=2.83$, the trapezoidal method neither grows nor damps, and BDF2 damps the unresolved modes.}
+  \label{fig:stability}
+\end{figure}
+
+\subsection{Crack identification by shooting}
+For Q2 we treat the crack parameters $\mathbf{p}=(x_c,\ln\kappa)$ as unknowns.
+We fit them by minimising the misfit between simulated and measured tip deflections at the sample times $t_j$,
+\begin{equation}
+  \min_{\mathbf{p}}\ \tfrac12\|\mathbf{r}(\mathbf{p})\|^2,\qquad r_j(\mathbf{p}) = w_h(1,t_j;\mathbf{p}) - w_{\rm data}(t_j).
+\end{equation}
+This is a shooting method: every residual evaluation is a full forward solve of the IBVP.
+We update $\mathbf{p}$ with Gauss--Newton, using a forward-difference Jacobian and step halving, within box bounds.
+Fitting $\ln\kappa$ instead of $\kappa$ keeps the stiffness positive and makes the problem better scaled.
+Because the misfit has local minima (Sec.~\ref{sec:id}), Gauss--Newton is started from the best point of a coarse $19\times16$ grid of precomputed forward solves.

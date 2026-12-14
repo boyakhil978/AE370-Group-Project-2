@@ -4,10 +4,12 @@ Produces (in report/figures/):
   dyn_response.pdf   tip response and spectrum: intact vs always-open vs breathing
   dyn_frequency.pdf  effective frequency vs crack stiffness for three crack locations
   dyn_maps.pdf       frequency drop and second-harmonic content over (x_c, kappa)
-and results/dynamics.npz with the swept data.
+and results/dynamics.npz (swept data) and results/dynamics.json (numbers quoted in the report).
 
 Run from the repository root:  python -m studies.dynamics
 """
+import json
+
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -68,9 +70,14 @@ def figure_response():
     ax[1].legend(loc="center right", fontsize=7)
     fig.tight_layout()
     save(fig, "dyn_response")
+    a = harmonic_amplitudes(s.t, s.tip, wb)
+    return {"x_c": x_c, "kappa": kappa, "omega_b": wb,
+            "closed_over_open_peak": float(-s.tip.min() / s.tip.max()),
+            "A2_over_A1": float(a[1] / a[0]), "A3_over_A1": float(a[2] / a[0])}
 
 
 def figure_frequency():
+    errs = {}
     x_cs = [0.1, 0.3, 0.5]
     kappas = np.geomspace(0.5, 200, 12)
     fig, axes = plt.subplots(1, 3, figsize=(6.4, 2.4), sharey=True)
@@ -84,6 +91,7 @@ def figure_frequency():
         ax.semilogx(kappas, w_bl / OMEGA_INTACT, "x", color=INK, ms=4, mew=0.9, zorder=3,
                     label="bilinear estimate")
         err = np.max(np.abs(w_br - w_bl) / w_br)
+        errs[str(x_c)] = float(err)
         print(f"  x_c={x_c}: max |breathing - bilinear| / breathing = {err:.4f}")
         ax.set(xlabel=r"crack stiffness $\kappa$", title=rf"$x_c={x_c}$")
         log_xticks(ax, [1, 10, 100])
@@ -91,6 +99,36 @@ def figure_frequency():
     axes[0].legend(loc="lower right", fontsize=7)
     fig.tight_layout()
     save(fig, "dyn_frequency")
+    return errs
+
+
+def signed_second_harmonic(t, y, omega):
+    """A2/A1 with the sign of the 2nd harmonic relative to the fundamental's phase.
+
+    For y = A1 cos(wt + p) + A2 cos(2wt + 2p + phi) this returns (A2/A1) e^{i phi};
+    phi = 0 or pi means the harmonic is locked in or out of phase.
+    """
+    period = 2 * np.pi / omega
+    m = t <= t[0] + int((t[-1] - t[0]) // period) * period
+    tt, yy = t[m], y[m] - y[m].mean()
+    win = np.hanning(len(tt))
+    c1, c2 = (np.trapezoid(yy * win * np.exp(-1j * k * omega * tt), tt) for k in (1, 2))
+    return c2 / c1**2 * abs(c1)
+
+
+def midspan_check(kappa=2.0):
+    """Second harmonic near midspan: sign change and mesh/step independence."""
+    rows = []
+    for x_c in (0.35, 0.45, 0.5, 0.55, 0.65):
+        row = {"x_c": x_c}
+        for n, dt in ((20, 1e-3), (40, 5e-4)):
+            s = release(CrackParams(x_c, kappa), n_elem=n, dt=dt, t_end=30.0)
+            r = signed_second_harmonic(s.t, s.tip, mean_frequency(s.t, s.tip))
+            row[f"signed_A2_over_A1_N{n}"] = float(r.real)
+            row[f"imag_part_N{n}"] = float(r.imag)
+        rows.append(row)
+        print(f"  x_c={x_c}: {row}")
+    return rows
 
 
 def figure_maps():
@@ -141,15 +179,22 @@ def figure_maps():
 
 
 def main():
-    print("response"); figure_response()
-    print("frequency"); figure_frequency()
+    out = {}
+    print("response"); out["response"] = figure_response()
+    print("frequency"); out["bilinear_max_rel_error"] = figure_frequency()
     print("maps"); x_cs, kappas, drop, drop_open, h2 = figure_maps()
-    ok = drop_open > RESOLUTION
-    ratio = (drop / drop_open)[ok]
-    print(f"breathing drop / open drop (resolved cells): min {ratio.min():.3f}, max {ratio.max():.3f}")
+    # The breathing/open drop ratio is only meaningful where both drops are well
+    # above the ~0.02% resolution of the frequency estimate; we quote it at 0.5%.
+    for thr in (RESOLUTION, 5e-3):
+        ratio = (drop / drop_open)[drop_open > thr]
+        out[f"drop_ratio_open_drop_above_{thr:g}"] = [float(ratio.min()), float(ratio.max())]
     j5 = np.argmin(np.abs(x_cs - 0.5))
-    print(f"second harmonic at x_c=0.5: max over kappa {100 * h2[:, j5].max():.2f}%")
-    print(f"max second harmonic {100 * h2.max():.1f}%  at x_c={x_cs[np.argmax(h2.max(0))]:.1f}")
+    out["max_A2_over_A1_at_midspan"] = float(h2[:, j5].max())
+    out["max_A2_over_A1"] = float(h2.max())
+    print("midspan second-harmonic check"); out["midspan_check"] = midspan_check()
+    with open(DATA_DIR / "dynamics.json", "w") as f:
+        json.dump(out, f, indent=2)
+    print(json.dumps(out, indent=2))
 
 
 if __name__ == "__main__":

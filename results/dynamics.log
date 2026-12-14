@@ -8,6 +8,71 @@ frequency
 maps
   loaded cached sweep from results/dynamics.npz
   wrote report\figures\dyn_maps.pdf
-breathing drop / open drop (resolved cells): min 0.430, max 0.855
-second harmonic at x_c=0.5: max over kappa 2.16%
-max second harmonic 12.9%  at x_c=0.1
+midspan second-harmonic check
+  x_c=0.35: {'x_c': 0.35, 'signed_A2_over_A1_N20': -0.024168482167163368, 'imag_part_N20': 1.2678601766262643e-06, 'signed_A2_over_A1_N40': -0.024156128218872662, 'imag_part_N40': 2.4898460274703392e-06}
+  x_c=0.45: {'x_c': 0.45, 'signed_A2_over_A1_N20': -0.008392861353047459, 'imag_part_N20': -4.28166361463451e-06, 'signed_A2_over_A1_N40': -0.008384592646288136, 'imag_part_N40': -7.067949603522788e-06}
+  x_c=0.5: {'x_c': 0.5, 'signed_A2_over_A1_N20': -0.002301685520463099, 'imag_part_N20': 3.6040297493159915e-06, 'signed_A2_over_A1_N40': -0.002304720021684844, 'imag_part_N40': 2.2955872002138075e-06}
+  x_c=0.55: {'x_c': 0.55, 'signed_A2_over_A1_N20': 0.002087617583093034, 'imag_part_N20': -2.6249621011002873e-06, 'signed_A2_over_A1_N40': 0.002077677979025394, 'imag_part_N40': 6.468541646219461e-07}
+  x_c=0.65: {'x_c': 0.65, 'signed_A2_over_A1_N20': 0.005330897175258604, 'imag_part_N20': -1.4745455287081356e-05, 'signed_A2_over_A1_N40': 0.005302541792188273, 'imag_part_N40': -1.0624469168890221e-05}
+{
+  "response": {
+    "x_c": 0.25,
+    "kappa": 2.0,
+    "omega_b": 2.9714898310008326,
+    "closed_over_open_peak": 0.7304739992528413,
+    "A2_over_A1": 0.042986134880551904,
+    "A3_over_A1": 0.00419898094356155
+  },
+  "bilinear_max_rel_error": {
+    "0.1": 0.0009454175239685913,
+    "0.3": 0.00024491148253329164,
+    "0.5": 0.0002716123089520987
+  },
+  "drop_ratio_open_drop_above_0.0005": [
+    0.4304609981327526,
+    0.8546408656884649
+  ],
+  "drop_ratio_open_drop_above_0.005": [
+    0.49194155165824244,
+    0.7257937054881454
+  ],
+  "max_A2_over_A1_at_midspan": 0.021600643874529965,
+  "max_A2_over_A1": 0.12934874376021027,
+  "midspan_check": [
+    {
+      "x_c": 0.35,
+      "signed_A2_over_A1_N20": -0.024168482167163368,
+      "imag_part_N20": 1.2678601766262643e-06,
+      "signed_A2_over_A1_N40": -0.024156128218872662,
+      "imag_part_N40": 2.4898460274703392e-06
+    },
+    {
+      "x_c": 0.45,
+      "signed_A2_over_A1_N20": -0.008392861353047459,
+      "imag_part_N20": -4.28166361463451e-06,
+      "signed_A2_over_A1_N40": -0.008384592646288136,
+      "imag_part_N40": -7.067949603522788e-06
+    },
+    {
+      "x_c": 0.5,
+      "signed_A2_over_A1_N20": -0.002301685520463099,
+      "imag_part_N20": 3.6040297493159915e-06,
+      "signed_A2_over_A1_N40": -0.002304720021684844,
+      "imag_part_N40": 2.2955872002138075e-06
+    },
+    {
+      "x_c": 0.55,
+      "signed_A2_over_A1_N20": 0.002087617583093034,
+      "imag_part_N20": -2.6249621011002873e-06,
+      "signed_A2_over_A1_N40": 0.002077677979025394,
+      "imag_part_N40": 6.468541646219461e-07
+    },
+    {
+      "x_c": 0.65,
+      "signed_A2_over_A1_N20": 0.005330897175258604,
+      "imag_part_N20": -1.4745455287081356e-05,
+      "signed_A2_over_A1_N40": 0.005302541792188273,
+      "imag_part_N40": -1.0624469168890221e-05
+    }
+  ]
+}
