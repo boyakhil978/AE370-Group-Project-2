@@ -12,7 +12,7 @@ The always-open crack responds only at its natural frequencies, as any linear sy
 The breathing crack adds a series of super-harmonics at $2\omega_b, 3\omega_b, \dots$ of its own effective frequency $\omega_b$, and the second harmonic is about 4.3\% of the fundamental.
 These harmonics cannot come from a linear crack model, and they are what makes a breathing crack detectable.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{dyn_response}
   \caption{Release response with a crack at $x_c=0.25$, $\kappa=2$. (a) Tip deflection; shading marks the times when the breathing crack is open. (b) Amplitude spectrum of the tip deflection ($t\in[0,80]$, Hann window).}
@@ -29,7 +29,7 @@ The switching therefore barely affects the \emph{frequency} of mode~1, even thou
 For small frequency drops, the estimate gives $1-\omega_b/\omega_{\rm intact}\approx\tfrac12(1-\omega_o/\omega_{\rm intact})$.
 This is the key practical consequence: a breathing crack shifts the fundamental frequency only about half as much as the same crack would if it stayed open.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{dyn_frequency}
   \caption{Fundamental frequency against crack stiffness for three crack locations: always-open crack (exact), breathing crack (simulated), and the bilinear-oscillator estimate built from the two exact linear frequencies.}
@@ -54,7 +54,7 @@ One is the distortion of the modal amplitude, which a single-mode bilinear oscil
 The other is the kinematic tip rotation $(1-x_c)\,\delta(t)$ produced by the crack, which is non-zero only while the crack is open.
 In practice, a single tip sensor is blind to the harmonic signature of a midspan crack, and a second sensor location would be needed.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{dyn_maps}
   \caption{Breathing-crack signatures over crack location and stiffness ($9\times10$ simulations). (a) Drop of the effective fundamental frequency relative to the intact beam. (b) Amplitude of the second harmonic of the tip response relative to the fundamental. Grey cells: the crack changes the frequency by less than 0.05\%, below the resolution of our frequency estimate.}
@@ -74,7 +74,7 @@ As a result, Gauss--Newton started from a generic guess ($x_c=0.5$, $\kappa=20$)
 Started from the best point of the coarse grid, it converges in 7 iterations to $x_c=0.2500$, $\kappa=3.000$ (misfit 0.09\%), the true crack to within the discretisation difference between data and model.
 Shooting on this problem therefore needs a global initial guess, which a coarse sweep of the forward model provides cheaply.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.62\linewidth]{id_landscape}
   \caption{Misfit landscape of the breathing model for noise-free data, with Gauss--Newton paths from a generic starting guess (ends in a local minimum) and from the coarse-grid minimum (finds the true crack, marked by the star).}
@@ -96,7 +96,7 @@ To reduce the mismatch it moves the crack to $x_c\approx0.65$ and makes it far d
 The breathing model is therefore needed not only for accuracy: with the linear model, the crack is not found at all.
 The large, noise-independent residual is itself a useful diagnostic, because it indicates that the model, not the data, is at fault.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\linewidth]{id_noise}
   \caption{Identification with noisy data. (a) Data with 2\% noise and the best fits of the breathing and linear (always-open) models. (b, c) Identified crack stiffness and location against noise level; dashed lines are the true values.}

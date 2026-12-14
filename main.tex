@@ -4,6 +4,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{xcolor}
+\usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \usepackage{caption}
 \usepackage{placeins}
@@ -11,7 +12,7 @@
 \graphicspath{{report/figures/}}
 \usepackage{setspace}
 \setstretch{1.15}            % 15% more space between lines; try 1.2 for more
-\usepackage[parfill]{parskip} % blank space between paragraphs instead of indents
+\usepackage{parskip}         % blank space between paragraphs instead of indents
 \newcommand{\dt}{\Delta t}
 \newcommand{\q}{\mathbf{q}}
 \newcommand{\vv}{\mathbf{v}}
@@ -63,6 +64,11 @@ This raises the questions that drive our project:
   \item[\textbf{Q2.}] Given a measured tip-displacement history, can we identify $x_c$ and $\kappa$?
   How sensitive is the identification to measurement noise, and what goes wrong if we use the linear always-open model instead?
 \end{enumerate}
+
+\paragraph{How we arrived at this problem.}
+We first considered the breathing crack for Group Project~1, but set it aside: the crack's state switches depending on the solution itself, and the cracked beam is a continuum, so the problem does not reduce to a small initial value problem.
+Posed as an IBVP, it fits this project directly.
+To keep it tractable we made three scoping choices that the rest of the report keeps: no damping ($c=0$), so that any frequency or energy change comes from the crack; a rigid closed crack ($\kappa_{\rm cl}=\infty$); and a single tip-displacement sensor, the simplest measurement for identification.
 
 \subsection{The initial boundary value problem}
 Consider a uniform cantilever of length $L$, bending stiffness $EI$, mass per length $\rho A$ and viscous damping $c$, clamped at $x=0$ and free at $x=L$, with a crack at $x=x_c$.
@@ -119,7 +125,6 @@ With breathing, the boundary condition at $x_c$ switches at times that depend on
 The modes of the open and closed beams are different, so they couple at every switch and the solution cannot be written as a superposition of modes.
 The questions above concern the time history: the switching produces harmonics, and identification compares whole tip-displacement histories.
 Both therefore require time-marching the PDE.
-Additionally, this time-dependent system that depends on the solution itself (as well as the boundary condition) is what prevented our group from using this premise for group project 1 (i.e. too complex for an IVP), which is where the idea for this group project came from.
 Identification (Q2) additionally needs many forward solves, so the solver must also be cheap.
 
 %======================================================================
@@ -234,12 +239,12 @@ We choose $N=20$ and $\dt=10^{-3}$: the spatial error is then negligible, the to
 %======================================================================
 \input{report/results.tex}
 
+\FloatBarrier
 %======================================================================
 \section{Conclusions}
 %======================================================================
 \input{report/conclusions.tex}
 
-\FloatBarrier
 %======================================================================
 \section*{Contributions}
 %======================================================================
@@ -264,8 +269,8 @@ From the repository root,
 \end{center}
 regenerate everything and run the unit checks; the checks also run automatically on GitHub for every push.
 
-\section*{AI Acknowledgment}
-Claude AI was used as a coding and writing assistant to draft the solver, draft the study scripts, generate figures, and draft report text. AI output was reviewed, tested and edited by the group.
+\section*{Acknowledgments}
+Claude AI was used as a coding and writing assistant to explore candidate methods and to draft the solver, the study scripts, the figures and the report text. The group recast the method in the course framework (weak form, Galerkin discretization, stability regions in $w=\Delta t\lambda$, local truncation error), and reviewed, tested and edited all AI output.
 
 \begin{thebibliography}{9}\small
 \bibitem{dimarogonas1996} A.~D. Dimarogonas, ``Vibration of cracked structures: a state of the art review,'' \emph{Engineering Fracture Mechanics}, 55(5):831--857, 1996.
