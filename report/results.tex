@@ -1,0 +1,104 @@
+% Results section, included from main.tex. Numbers come from results/*.json and the study logs.
+
+\subsection{Q1: What a breathing crack does to the free response}
+
+\paragraph{The breathing signature.}
+Figure~\ref{fig:response}(a) compares the release response of an intact beam, a beam with an always-open crack, and a beam with a breathing crack ($x_c=0.25$, $\kappa=2$, roughly a 60\% deep crack).
+The breathing beam is soft while the crack is open (shaded, positive tip deflection) and as stiff as the intact beam while it is closed.
+Its response is therefore asymmetric: each open half-cycle is long and has a large amplitude, and each closed half-cycle is short and has a small amplitude (about 73\% of the open amplitude).
+That asymmetry is a \emph{static} signature: the mean tip deflection is shifted towards the open side.
+The spectrum in Fig.~\ref{fig:response}(b) shows the corresponding \emph{dynamic} signature.
+The always-open crack responds only at its natural frequencies, as any linear system does.
+The breathing crack adds a series of super-harmonics at $2\omega_b, 3\omega_b, \dots$ of its own effective frequency $\omega_b$, and the second harmonic is about 4.3\% of the fundamental.
+These harmonics cannot come from a linear crack model, and they are what makes a breathing crack detectable.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{dyn_response}
+  \caption{Release response with a crack at $x_c=0.25$, $\kappa=2$. (a) Tip deflection; shading marks the times when the breathing crack is open. (b) Amplitude spectrum of the tip deflection ($t\in[0,80]$, Hann window).}
+  \label{fig:response}
+\end{figure}
+
+\paragraph{Effective frequency: the breathing crack is half as visible as an open one.}
+Figure~\ref{fig:freq} shows the effective breathing frequency $\omega_b$, measured from zero crossings of the simulated response, against $\kappa$ for three crack locations.
+It is compared with the exact first frequency of the always-open beam, $\omega_o$.
+In all cases $\omega_o<\omega_b<\omega_{\rm intact}$.
+A simple picture explains where $\omega_b$ falls: if the beam spends half a period on each branch, then $\omega_b\approx 2\omega_o\omega_{\rm intact}/(\omega_o+\omega_{\rm intact})$, the classical bilinear-oscillator estimate.
+Although this estimate assumes a single-mode oscillator, it matches our continuous-beam simulations to within 0.1\% over the whole range.
+The switching therefore barely affects the \emph{frequency} of mode~1, even though it produces clear harmonics.
+For small frequency drops, the estimate gives $1-\omega_b/\omega_{\rm intact}\approx\tfrac12(1-\omega_o/\omega_{\rm intact})$.
+This is the key practical consequence: a breathing crack shifts the fundamental frequency only about half as much as the same crack would if it stayed open.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{dyn_frequency}
+  \caption{Fundamental frequency against crack stiffness for three crack locations: always-open crack (exact), breathing crack (simulated), and the bilinear-oscillator estimate built from the two exact linear frequencies.}
+  \label{fig:freq}
+\end{figure}
+
+\paragraph{Where is a crack detectable?}
+Figure~\ref{fig:maps} maps the two signatures over the full parameter range.
+The frequency drop (a) is largest for deep cracks near the root, where the bending moment, and hence the strain energy released through the crack, is largest.
+Wherever the drop is resolved (above 0.5\% for the open crack), the breathing drop is between 49\% and 73\% of the always-open drop.
+The ratio is close to one half for shallow cracks and rises towards three quarters for the deepest root cracks, exactly as the bilinear estimate predicts ($\omega_{\rm intact}/(\omega_o+\omega_{\rm intact})$).
+The breathing drop falls below 1\% for $\kappa\gtrsim70$ at $x_c=0.1$ (cracks shallower than about 20\% of the section depth for $L/h=20$), and already for $\kappa\gtrsim10$ (about 45\% depth) at midspan.
+These are typical early-stage fatigue cracks, and such small shifts are comparable to the frequency changes caused by temperature and boundary conditions in real structures.
+
+The second-harmonic ratio (b) reaches 12.9\% for deep root cracks.
+Its advantage is that it needs no baseline: an intact linear beam has no second harmonic, so its presence alone flags a breathing crack.
+It has one unexpected feature: for cracks near midspan, the second harmonic of the \emph{tip} deflection almost vanishes ($A_2/A_1\le2.2\%$ at $x_c=0.5$ for every $\kappa$), even though the frequency drop there is still clear.
+We checked that this is not a numerical artefact.
+It is unchanged when $N$ and $\dt$ are refined, and the phase of $A_2$ flips sign between $x_c=0.5$ and $0.55$, so the harmonic passes through zero.
+A plausible explanation is that two contributions to the tip's second harmonic cancel there.
+One is the distortion of the modal amplitude, which a single-mode bilinear oscillator also shows.
+The other is the kinematic tip rotation $(1-x_c)\,\delta(t)$ produced by the crack, which is non-zero only while the crack is open.
+In practice, a single tip sensor is blind to the harmonic signature of a midspan crack, and a second sensor location would be needed.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{dyn_maps}
+  \caption{Breathing-crack signatures over crack location and stiffness ($9\times10$ simulations). (a) Drop of the effective fundamental frequency relative to the intact beam. (b) Amplitude of the second harmonic of the tip response relative to the fundamental. Grey cells: the crack changes the frequency by less than 0.05\%, below the resolution of our frequency estimate.}
+  \label{fig:maps}
+\end{figure}
+
+\subsection{Q2: Identifying the crack from tip data}\label{sec:id}
+We generate synthetic measurements by simulating a breathing crack at $x_c=0.25$, $\kappa=3$ (about 55\% depth for $L/h=20$) on a finer discretisation ($N=40$, $\dt=5\times10^{-4}$), so that the data and the model differ (no ``inverse crime'').
+We sample the tip deflection every $0.02$ over $t\in[0,10]$, about six periods, and add Gaussian noise with standard deviation equal to $\eta$ times the peak deflection.
+
+\paragraph{The misfit landscape.}
+Figure~\ref{fig:landscape} shows the RMS misfit of the breathing model over $(x_c,\kappa)$ for noise-free data.
+The minimum lies in a long, curved valley.
+Along this valley, moving the crack outboard and making it deeper leaves the fundamental frequency, which dominates a tip measurement, almost unchanged (compare the contours of Fig.~\ref{fig:maps}(a)).
+Only the weaker mode-2 content and the shape of the harmonics distinguish points along it, so the valley floor contains several separate local minima.
+As a result, Gauss--Newton started from a generic guess ($x_c=0.5$, $\kappa=20$) slides into the valley and stops at a spurious local minimum ($x_c=0.353$, $\kappa=1.90$, RMS misfit 1.8\% of the peak deflection).
+Started from the best point of the coarse grid, it converges in 7 iterations to $x_c=0.2500$, $\kappa=3.000$ (misfit 0.09\%), the true crack to within the discretisation difference between data and model.
+Shooting on this problem therefore needs a global initial guess, which a coarse sweep of the forward model provides cheaply.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.62\linewidth]{id_landscape}
+  \caption{Misfit landscape of the breathing model for noise-free data, with Gauss--Newton paths from a generic starting guess (ends in a local minimum) and from the coarse-grid minimum (finds the true crack, marked by the star).}
+  \label{fig:landscape}
+\end{figure}
+
+\paragraph{Noise, and the cost of ignoring breathing.}
+Figure~\ref{fig:noise} repeats the identification at noise levels $\eta=0$--5\% (three noise realisations per level).
+Each time, we fit both the breathing model and the linear always-open model.
+With the breathing model, the identification is accurate and robust.
+At every noise level up to 5\%, the identified stiffness is within 1.4\% of the true value ($\kappa=2.96$--$3.02$) and the location within $0.004$ ($x_c=0.249$--$0.253$).
+The RMS residual equals the noise level, which is what a correct model should leave behind.
+Noise averages out because 500 samples constrain only two parameters.
+
+The linear always-open model, which is the standard model in vibration-based damage detection, fails in a different way.
+Its best fit leaves a residual of 13.5\% of the peak deflection, whatever the noise level (Fig.~\ref{fig:noise}(a)).
+It cannot reproduce the asymmetric, offset response together with the initial deflection.
+To reduce the mismatch it moves the crack to $x_c\approx0.65$ and makes it far deeper ($\kappa\approx0.5$), which is a qualitatively wrong diagnosis.
+The breathing model is therefore needed not only for accuracy: with the linear model, the crack is not found at all.
+The large, noise-independent residual is itself a useful diagnostic, because it indicates that the model, not the data, is at fault.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{id_noise}
+  \caption{Identification with noisy data. (a) Data with 2\% noise and the best fits of the breathing and linear (always-open) models. (b, c) Identified crack stiffness and location against noise level; dashed lines are the true values.}
+  \label{fig:noise}
+\end{figure}

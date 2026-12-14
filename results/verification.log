@@ -1,0 +1,59 @@
+space: frequencies
+space: breathing response vs fine mesh
+  wrote report\figures\verify_space.pdf
+time: linear limit vs exact solution
+time: breathing response vs small dt
+  wrote report\figures\verify_time.pdf
+exact-solution overlay
+  wrote report\figures\verify_exact.pdf
+energy
+  wrote report\figures\verify_energy.pdf
+{
+  "freq_rate_open": [
+    3.944016419195525,
+    3.9177407376353166,
+    3.766766004422285
+  ],
+  "freq_exact_open": [
+    3.0300166604913215,
+    21.9122469777283,
+    55.98345452135708
+  ],
+  "freq_rate_intact": [
+    3.9792380310343693,
+    3.916825617962371,
+    3.8027628922686234
+  ],
+  "freq_exact_intact": [
+    3.5160152685001567,
+    22.034491564666723,
+    61.69721441355051
+  ],
+  "space_rate_breathing": 3.8902197402618133,
+  "space_err_breathing": {
+    "5": 0.0012246320355771834,
+    "10": 0.00010375173306620411,
+    "20": 6.145253007960871e-06,
+    "40": 3.92266639490102e-07
+  },
+  "time_rate_linear_bdf2": 1.9981060500174652,
+  "time_rate_linear_trap": 2.0428181524646103,
+  "time_rate_breathing": 1.201725918178739,
+  "time_err_breathing": {
+    "0.008": 0.0047523043666867215,
+    "0.004": 0.0022492400077176455,
+    "0.002": 0.0011763160090042524,
+    "0.001": 0.0004757357134844431,
+    "0.0005": 0.00016049500860085275
+  },
+  "chosen": {
+    "N": 20,
+    "dt": 0.001,
+    "rel_space_err": 3.5952767366908397e-05,
+    "rel_time_err": 0.0027832890546376143
+  },
+  "exact_err_intact": 0.0007001499531956584,
+  "exact_err_open": 0.0006981005640783328,
+  "energy_loss_bdf2_0.004": 0.002610042184168493,
+  "energy_loss_bdf2_0.001": 0.0004267930396177899
+}

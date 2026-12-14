@@ -1,14 +1,364 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{report/figures/}}
 
-\title{Breathing Crack Stiffness}
-\author{Akhil Boyapati}
+\newcommand{\dt}{\Delta t}
+\newcommand{\q}{\mathbf{q}}
+\newcommand{\vv}{\mathbf{v}}
+\newcommand{\g}{\mathbf{g}}
+\newcommand{\M}{\mathbf{M}}
+\newcommand{\K}{\mathbf{K}}
+\newcommand{\A}{\mathbf{A}}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Listening for a Breathing Crack:\\
+Simulating and Identifying a Fatigue Crack in a Cantilever Spar}
+\author{Akhil Boyapati \and \TODO{group member} \and \TODO{group member} \and \TODO{group member}\\[4pt]
+\small AE 370 Aerospace Numerical Methods, Group Project 2, Fall 2026}
 \date{December 2026}
 
 \begin{document}
-
 \maketitle
 
-\section{Introduction}
+\begin{abstract}
+Fatigue cracks in wing spars, rotor blades and other aerospace beams tend to \emph{breathe}: they open when bending puts the cracked face in tension and close when it is in compression.
+This makes the structure's stiffness depend on its own deformation, so a cracked beam vibrates nonlinearly even though the material is linear.
+We model a cantilever with a breathing crack as an initial boundary value problem: the Euler--Bernoulli beam equation with a crack modelled as a bilinear rotational spring.
+We solve it with Hermite-cubic finite elements in space and the second-order backward differentiation formula (BDF2) in time.
+The only nonlinearity in each time step is a monotone scalar law, so we solve the algebraic system exactly, with no Newton iterations.
+We verify the solver against exact solutions in the two linear limits and show $\mathcal{O}(h^4)$ convergence in space and $\mathcal{O}(\dt^2)$ in time.
+We also show why the energy-conserving trapezoidal rule is unstable for this problem while BDF2 is not.
+With the solver, we (i) map how crack location and stiffness change the beam's frequency and harmonic content, and (ii) identify the crack from tip-displacement data by Gauss--Newton shooting.
+A breathing crack lowers the frequency by only 49--73\% as much as an always-open crack, but it generates harmonics that a linear structure cannot produce.
+With a breathing model, the crack location and stiffness are recovered to about 1\% from data with up to 5\% noise, whereas a linear crack model fitted to the same data misplaces the crack entirely.
+\end{abstract}
+
+%======================================================================
+\section{Premise}
+%======================================================================
+
+\subsection{Motivation and questions}
+Long, slender aerospace structures such as wing spars, helicopter and wind-turbine blades, and control-surface hinges are loaded cyclically and develop fatigue cracks.
+Vibration-based structural health monitoring tries to detect these cracks from how the structure responds to excitation, because a crack reduces local bending stiffness and therefore the natural frequencies~\cite{dimarogonas1996, friswell2002}.
+A real fatigue crack, however, is not always open.
+When the bending moment at the crack pulls the cracked face apart, the crack opens and the section is compliant.
+When the moment pushes the faces together, the crack closes and the section carries load almost as if it were intact.
+The beam's stiffness therefore switches back and forth during every vibration cycle, so a \emph{breathing} crack makes an otherwise linear structure nonlinear~\cite{chondros2001}.
+
+This raises the questions that drive our project:
+\begin{enumerate}
+  \item[\textbf{Q1.}] How do the crack's location $x_c$ and its open-crack stiffness $\kappa$ change the free vibration of a cantilever?
+  In particular, how much does breathing change the frequency compared with an always-open crack (the usual linear model), and how strong are the harmonics it creates?
+  \item[\textbf{Q2.}] Given a measured tip-displacement history, can we identify $x_c$ and $\kappa$?
+  How sensitive is the identification to measurement noise, and what goes wrong if we use the linear always-open model instead?
+\end{enumerate}
+
+\subsection{The initial boundary value problem}
+Consider a uniform cantilever of length $L$, bending stiffness $EI$, mass per length $\rho A$ and viscous damping $c$, clamped at $x=0$ and free at $x=L$, with a crack at $x=x_c$.
+We non-dimensionalise with $x\to x/L$, $w\to w/L$, $t\to t/\tau$, where $\tau=L^2\sqrt{\rho A/EI}$.
+The transverse deflection $w(x,t)$ then satisfies, on each side of the crack,
+\begin{equation}
+  \frac{\partial^2 w}{\partial t^2} + c\,\frac{\partial w}{\partial t} + \frac{\partial^4 w}{\partial x^4} = f(x,t),
+  \qquad x\in(0,x_c)\cup(x_c,1),\quad t>0,
+  \label{eq:pde}
+\end{equation}
+with a clamped root and a free tip,
+\begin{equation}
+  w(0,t)=w_x(0,t)=0,\qquad w_{xx}(1,t)=w_{xxx}(1,t)=0 .
+  \label{eq:bc}
+\end{equation}
+Following the standard local-flexibility model~\cite{dimarogonas1996, ostachowicz1991}, the crack is a rotational spring.
+Deflection, bending moment and shear force are continuous across it, but the slope may jump:
+\begin{equation}
+  [\![w]\!]=[\![w_{xx}]\!]=[\![w_{xxx}]\!]=0,\qquad
+  w_{xx}(x_c,t) = s\big(\delta(t)\big),\qquad \delta(t) = [\![w_x]\!] = w_x(x_c^+,t)-w_x(x_c^-,t),
+  \label{eq:interface}
+\end{equation}
+where $[\![\cdot]\!]$ denotes the jump across $x_c$.
+Breathing enters through the bilinear crack law
+\begin{equation}
+  s(\delta) = \begin{cases} \kappa\,\delta, & \delta>0 \quad\text{(crack open)},\\
+  \kappa_{\rm cl}\,\delta, & \delta\le 0 \quad\text{(crack closed)}, \end{cases}
+  \qquad \kappa = \frac{k L}{EI},
+  \label{eq:law}
+\end{equation}
+with $\kappa_{\rm cl}=\infty$ in this work, so a closed crack transmits moment like an intact section ($\delta=0$) and $s$ acts as a reaction moment.
+We place the crack on the lower surface, so a positive (sagging) moment opens it; because $w_{xx}=s(\delta)$, the sign of the moment and the sign of $\delta$ always agree.
+The initial conditions are a release test: the beam is held statically under a uniform load $f_0$, which bends it so that the crack is open, and the load is removed at $t=0$:
+\begin{equation}
+  w(x,0)=w_s(x),\qquad w_t(x,0)=0,\qquad f(x,t)=0 \text{ for } t>0,
+  \label{eq:ic}
+\end{equation}
+where $w_s$ solves the static, nonlinear version of~\eqref{eq:pde}--\eqref{eq:law} with $f=f_0$.
+For a wing spar this is the response after a sudden gust load is removed.
+
+\paragraph{Parameters and ranges.}
+The response depends on the crack location $x_c\in(0,1)$, the open-crack stiffness $\kappa$, and the damping $c$.
+We take $c=0$ to isolate the effect of the crack.
+The stiffness $\kappa$ is related to the crack depth $a$ in a beam of rectangular cross-section of depth $h$ by the fracture-mechanics compliance of Ostachowicz and Krawczuk~\cite{ostachowicz1991},
+$\kappa = (L/h)/\big[5.346\,F(a/h)\big]$, where $F$ is a tabulated polynomial.
+For a slender spar with $L/h=20$, crack depths $a/h = 0.1,\,0.3,\,0.5$ correspond to $\kappa\approx 230,\,27,\,7.5$.
+We therefore study $\kappa\in[0.5,200]$ (from very deep to shallow cracks) and $x_c\in[0.05,0.95]$.
+Because the law~\eqref{eq:law} is positively homogeneous ($s(a\delta)=a\,s(\delta)$ for $a>0$), scaling the initial condition by a positive constant scales the whole solution.
+The load magnitude $f_0$ therefore does not matter, and we set $f_0=1$.
+
+\paragraph{Why this requires solving an IBVP numerically.}
+In the two linear limits (crack always closed, which is the intact beam, or always open) the problem can be solved by separation of variables; we use these limits to verify the solver (Sec.~\ref{sec:verify}).
+With breathing, the boundary condition at $x_c$ switches at times that depend on the solution itself.
+The modes of the open and closed beams are different, so they couple at every switch and the solution cannot be written as a superposition of modes.
+The questions above concern the time history: the switching produces harmonics, and identification compares whole tip-displacement histories.
+Both therefore require time-marching the PDE.
+Identification (Q2) additionally needs many forward solves, so the solver must also be cheap.
+
+%======================================================================
+\section{Numerical method}
+%======================================================================
+We use the method of lines: discretise in space to obtain a system of ODEs, then integrate that system in time.
+
+\subsection{Spatial discretisation: Hermite-cubic Galerkin}
+Equation~\eqref{eq:pde} is fourth order, and the slope jumps at the crack.
+Finite differences would need ghost points on both sides of the crack, together with four interface conditions.
+We instead use a Galerkin (finite-element) discretisation, in which the interface condition appears naturally in the weak form.
+Multiply~\eqref{eq:pde} by a test function $v$ (with $v(0)=v_x(0)=0$, continuous at $x_c$, slope allowed to jump) and integrate by parts twice on each segment.
+The tip terms vanish by~\eqref{eq:bc}.
+At the crack, the shear terms cancel by continuity, and the moment terms combine into $w_{xx}(x_c)\,[\![v_x]\!]$, which gives
+\begin{equation}
+  \int_0^1 (w_{tt}+c\,w_t)\,v\,dx + \int_{(0,x_c)\cup(x_c,1)} w_{xx}v_{xx}\,dx + s\big([\![w_x]\!]\big)\,[\![v_x]\!] = \int_0^1 f v\,dx .
+  \label{eq:weak}
+\end{equation}
+We divide each segment into uniform elements ($N$ in total, with a node exactly at $x_c$) and expand $w$ in Hermite-cubic shape functions.
+Each node then carries a deflection $w_i$ and a slope $\theta_i$.
+The crack node carries two slopes, $\theta_c^-$ and $\theta_c^+$, so the jump is $\delta=\g^{\!\top}\q=\theta_c^+-\theta_c^-$.
+Substituting into~\eqref{eq:weak} and removing the clamped degrees of freedom gives the semi-discrete system
+\begin{equation}
+  \M\ddot{\q} + c\,\M\dot{\q} + \K\q + s(\g^{\!\top}\q)\,\g = \F(t),
+  \label{eq:semi}
+\end{equation}
+where $\M$ and $\K$ are assembled from the standard element matrices~\cite{strangfix}, and $\K$ contains bending only.
+The crack enters only through the rank-one term $s\,\g$.
+For $N$ elements there are $2N+1$ unknowns.
+Hermite cubics are the lowest-order $C^1$ elements, which is what the $w_{xx}v_{xx}$ term requires.
+For this fourth-order problem their natural frequencies converge as $\mathcal{O}(h^4)$ with $h=1/N$~\cite{strangfix}.
+
+\emph{Energy.}
+With $\Phi(\delta)=\int_0^\delta s$, the semi-discrete energy $E=\tfrac12\dot\q^\top\M\dot\q+\tfrac12\q^\top\K\q+\Phi(\g^\top\q)$ satisfies $\dot E=-c\,\dot\q^\top\M\dot\q\le 0$.
+The undamped system is therefore conservative, which we use as a consistency check.
+
+\subsection{Time integration: why BDF2}
+Writing~\eqref{eq:semi} as the first-order system $\mathbf{y}=(\q,\vv)$, $\dot\q=\vv$, $\M\dot\vv=\F-c\M\vv-\K\q-s\g$, the linearised system matrix on either branch has eigenvalues $\lambda_j \approx \pm i\omega_j$ (with small damping).
+\begin{itemize}
+  \item \textbf{Stiffness.} The highest frequency of~\eqref{eq:semi} grows as $\omega_{\max}\approx 62/h^2$.
+  We computed $\omega_{\max}=2.5\times10^4$ for $N=20$, while the physics of interest lives at $\omega_1\approx3.5$.
+  An explicit scheme such as RK4 is stable on the imaginary axis only for $|\lambda\dt|\le 2.83$, i.e.\ $\dt\le1.1\times10^{-4}$, and halving $h$ would cut that limit by four.
+  An implicit, A-stable method removes this restriction, so $\dt$ can be chosen for accuracy alone.
+  \item \textbf{Switching.} When the crack opens or closes, the force law changes slope abruptly.
+  This excites the high, unresolved modes ($\omega\dt\gg1$).
+  The trapezoidal rule is A-stable, but its amplification factor $R(z)=(1+z/2)/(1-z/2)$ satisfies $|R(i\theta)|=1$ and $R(z)\to-1$ as $|z|\to\infty$.
+  The excited high modes are therefore never damped: they flip sign every step and repeatedly re-trigger the crack switch.
+  Each switch introduces an energy error, and in practice the energy grows until the solution blows up (Fig.~\ref{fig:energy}).
+  We need a method that is also \emph{L-stable}, so that it damps unresolved modes.
+\end{itemize}
+The two-step backward differentiation formula is the simplest second-order method with both properties:
+\begin{equation}
+  \mathbf{y}_{n+1}-\tfrac43\mathbf{y}_n+\tfrac13\mathbf{y}_{n-1} = \tfrac23\dt\,\mathbf{f}(t_{n+1},\mathbf{y}_{n+1}).
+  \label{eq:bdf2}
+\end{equation}
+\emph{Derivation and error.}
+Equation~\eqref{eq:bdf2} follows from differentiating the quadratic that interpolates $\mathbf{y}$ at $t_{n-1},t_n,t_{n+1}$ and evaluating at $t_{n+1}$.
+Taylor-expanding about $t_{n+1}$ gives the local truncation error $-\tfrac29\dt^3\,\mathbf{y}'''+\mathcal{O}(\dt^4)$, so the global error is $\mathcal{O}(\dt^2)$.
+\emph{Stability.}
+For $y'=\lambda y$ the amplification factors are the roots of $(1-\tfrac23 z)\xi^2-\tfrac43\xi+\tfrac13=0$, $z=\lambda\dt$.
+Both roots satisfy $|\xi|\le1$ for all $\mathrm{Re}(z)\le0$ (A-stable), and both tend to $0$ as $|z|\to\infty$ (L-stable).
+For a resolved oscillation $z=i\theta$, the principal root has $|\xi|\approx1-\theta^4/4$ and phase error $\approx-\theta^3/3$ per step.
+With our $\dt=10^{-3}$, mode~1 ($\theta=0.0035$) and mode~2 ($\theta=0.022$) lose less than $2\times10^{-5}$ of their amplitude per period.
+Mesh-scale modes ($\theta\approx25$), on the other hand, are damped almost completely in one step.
+\emph{Start-up.}
+BDF2 needs two starting values, so the first step uses backward Euler.
+Its local error is $\mathcal{O}(\dt^2)$, but it is taken only once, so the global order remains two.
+
+\subsection{The algebraic problem at each step, solved exactly}
+Applying~\eqref{eq:bdf2} to $(\q,\vv)$ with $\gamma=\tfrac23\dt$ and eliminating $\vv_{n+1}=(\q_{n+1}-\hat\q)/\gamma$, where $\hat\q=\tfrac43\q_n-\tfrac13\q_{n-1}$ and $\hat\vv=\tfrac43\vv_n-\tfrac13\vv_{n-1}$, gives one equation for $\q_{n+1}$:
+\begin{equation}
+  \A\,\q_{n+1} + s(\g^{\!\top}\q_{n+1})\,\g = \mathbf{b}_n,\qquad
+  \A=\frac{\M}{\gamma^2}+\frac{c\M}{\gamma}+\K,\quad
+  \mathbf{b}_n = \F_{n+1}+\M\Big(\frac{\hat\q}{\gamma^2}+\frac{\hat\vv}{\gamma}\Big)+\frac{c\M\hat\q}{\gamma}.
+  \label{eq:step}
+\end{equation}
+This is nonlinear, but only through one scalar.
+Let $\mathbf{z}=\A^{-1}\g$, $\alpha=\g^\top\mathbf{z}>0$ and $\beta=\g^\top\A^{-1}\mathbf{b}_n$.
+Since $\q_{n+1}=\A^{-1}\mathbf{b}_n-s\,\mathbf{z}$, the jump $\delta=\g^\top\q_{n+1}$ satisfies the scalar equation $\delta+\alpha\,s(\delta)=\beta$.
+The left-hand side is strictly increasing because $\A$ is symmetric positive definite and $s$ is non-decreasing, so there is exactly one solution, and $\delta$ has the sign of $\beta$.
+The sign of $\beta$ therefore tells us which branch is active:
+\begin{equation}
+  \beta>0:\ \ \delta=\frac{\beta}{1+\alpha\kappa},\ \ s=\kappa\delta;\qquad
+  \beta\le0:\ \ \delta=0,\ \ s=\beta/\alpha\quad(\kappa_{\rm cl}=\infty).
+\end{equation}
+We factor $\A$ once by Cholesky decomposition (it does not change between steps) and precompute $\mathbf{z}$.
+Each step then costs one pair of triangular solves and a few vector operations, and no Newton iteration is needed.
+The static initial condition~\eqref{eq:ic} is solved in the same way, with $\A=\K+\kappa\g\g^\top$.
+
+\subsection{Algorithm summary}
+\noindent\fbox{\parbox{0.97\linewidth}{
+\textbf{Input:} $N$, $\dt$, $T$, $x_c$, $\kappa$, $c$, load $f_0$.
+\begin{enumerate}\setlength\itemsep{1pt}
+  \item Build a mesh with a node at $x_c$; assemble $\M$, $\K$, $\g$ (Hermite elements, duplicated slope at the crack); remove the clamped degrees of freedom.
+  \item Initial condition: solve $\K\q_0+s(\g^\top\q_0)\g=\F_0$ (exact bilinear solve), set $\vv_0=0$.
+  \item Step 1 (backward Euler): solve $(\M/\dt^2+c\M/\dt+\K)\q_1+s\,\g=\F_1+\M(\q_0/\dt^2+\vv_0/\dt)+c\M\q_0/\dt$; set $\vv_1=(\q_1-\q_0)/\dt$.
+  \item Factor $\A=\M/\gamma^2+c\M/\gamma+\K$ ($\gamma=2\dt/3$), compute $\mathbf{z}=\A^{-1}\g$ and $\alpha=\g^\top\mathbf{z}$.
+  \item For $n=1,2,\dots$: form $\hat\q,\hat\vv,\mathbf{b}_n$; compute $\q^\ast=\A^{-1}\mathbf{b}_n$ and $\beta=\g^\top\q^\ast$; select the branch from the sign of $\beta$ and compute $s$; set $\q_{n+1}=\q^\ast-s\mathbf{z}$ and $\vv_{n+1}=(\q_{n+1}-\hat\q)/\gamma$.
+  \item Output the tip deflection $w(1,t_n)=(\q_n)_{\rm tip}$, the crack opening $\delta_n$, and the energy $E_n$.
+\end{enumerate}}}
+
+\smallskip
+The algebraic solves use \texttt{scipy.linalg.cho\_factor}/\texttt{cho\_solve}; all time stepping is our own code (\texttt{crackbeam/integrator.py}).
+
+\subsection{Crack identification by shooting}
+For Q2 we treat the crack parameters $\mathbf{p}=(x_c,\ln\kappa)$ as unknowns.
+We fit them by minimising the misfit between simulated and measured tip deflections at the sample times $t_j$,
+\begin{equation}
+  \min_{\mathbf{p}}\ \tfrac12\|\mathbf{r}(\mathbf{p})\|^2,\qquad r_j(\mathbf{p}) = w_h(1,t_j;\mathbf{p}) - w_{\rm data}(t_j).
+\end{equation}
+This is a shooting method: every residual evaluation is a full forward solve of the IBVP.
+We update $\mathbf{p}$ with Gauss--Newton, using a forward-difference Jacobian and step halving, within box bounds.
+Fitting $\ln\kappa$ instead of $\kappa$ keeps the stiffness positive and makes the problem better scaled.
+Because the misfit has local minima (Sec.~\ref{sec:id}), Gauss--Newton is started from the best point of a coarse $19\times16$ grid of precomputed forward solves.
+
+%======================================================================
+\section{Verification}\label{sec:verify}
+%======================================================================
+All verification uses a crack at $x_c=0.25$ with $\kappa=5$ and is produced by \texttt{studies/verification.py}.
+
+\subsection{Comparison with exact solutions}
+In the two linear limits, the intact beam ($\kappa=\kappa_{\rm cl}=\infty$) and the always-open crack ($\kappa_{\rm cl}=\kappa$), separation of variables gives the exact modes.
+On each segment the mode shape is $\phi=a_1\cos\beta x+a_2\sin\beta x+a_3\cosh\beta x+a_4\sinh\beta x$, and the eight boundary and interface conditions~\eqref{eq:bc}--\eqref{eq:interface} give an $8\times8$ determinant whose roots are $\beta_j$, with $\omega_j=\beta_j^2$.
+We find the roots with a bracketing root finder (\texttt{crackbeam/analytic.py}); for the intact beam we recover the textbook values $\beta_jL=1.8751,\,4.6941,\,7.8548$.
+An initial condition $w(x,0)=\sum_j a_j\phi_j(x)$ then evolves exactly as $\sum_j a_j\phi_j(x)\cos\omega_j t$.
+This independent solution checks the whole method: the crack interface, the assembled operators and the time integrator.
+Figure~\ref{fig:exact} shows that with the production parameters ($N=20$, $\dt=10^{-3}$) the numerical tip deflection matches the exact two-mode solution to within $7.0\times10^{-4}$ (0.6\% of the amplitude) over five periods.
+We also check the static solution against beam theory: under a tip load $P$, the tip deflection is $P/3+P(1-x_c)^2/\kappa$ when the crack is open and $P/3$ when it is closed.
+Our solver reproduces both to round-off (\texttt{tests/}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{verify_exact}
+  \caption{Tip deflection in the two linear limits, BDF2 + FE ($N=20$, $\dt=10^{-3}$) against the exact solution, for an initial condition made of the first two exact modes.}
+  \label{fig:exact}
+\end{figure}
+
+\subsection{Convergence rates}
+\emph{Space} (Fig.~\ref{fig:space}).
+The first three natural frequencies of the semi-discrete system converge to the exact ones at the observed rates 3.94, 3.92, 3.77 (open) and 3.98, 3.92, 3.80 (intact) for modes 1--3, both for the open crack and for the intact beam, matching the expected $\mathcal{O}(h^4)$.
+For the breathing problem there is no exact solution, so we compare the tip history with an $N=128$ reference computed with the same $\dt$.
+Using the same $\dt$ cancels most of the time error and isolates the spatial error.
+The observed rate is 3.9, so switching does not degrade the spatial accuracy.
+
+\emph{Time} (Fig.~\ref{fig:time}).
+Against the exact solution of the linear limit, BDF2 and the trapezoidal rule both converge at second order (observed 2.00 for BDF2 and 2.04 for the trapezoidal rule).
+For the breathing problem, measured against a $\dt=6.25\times10^{-5}$ reference on the same mesh, the observed rate drops to about 1.2.
+This is not an implementation error: in a separate test with the same release initial condition, the \emph{linear} always-open problem also converges at only about $1.4$.
+The cause is that a release from a static load excites many modes, and in the practical range of $\dt$ the high ones are only partly resolved; this is the pre-asymptotic order reduction typical of non-smooth data.
+Each crack switch then adds further non-smooth content.
+The clean second-order rate in Fig.~\ref{fig:time}(a), obtained with smooth modal data, confirms that the scheme itself is second order.
+For choosing $\dt$, we rely on the measured error rather than on the asymptotic rate.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{verify_space}
+  \caption{Spatial convergence. (a) Relative error of the first three natural frequencies against the exact values (filled: open crack, hollow: intact). (b) Breathing response: maximum tip-deflection difference from an $N=128$ reference, same $\dt$.}
+  \label{fig:space}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{verify_time}
+  \caption{Temporal convergence. (a) Linear limit (always-open crack, $N=32$) against the exact solution. (b) Breathing release response against a $\dt=6.25\times10^{-5}$ reference ($N=20$).}
+  \label{fig:time}
+\end{figure}
+
+\subsection{Energy and the choice of integrator}
+With $c=0$, the continuous energy is conserved.
+Figure~\ref{fig:energy} shows that the trapezoidal rule, which conserves energy exactly for any linear system, gains energy at every crack switch and blows up after a few cycles.
+BDF2 is stable and loses only 0.04\% of the energy by $t=10$ at $\dt=10^{-3}$, mostly from damping the unresolved modes excited by the switches.
+This loss decreases as $\dt\to0$, consistent with energy conservation of the underlying IBVP.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.55\linewidth]{verify_energy}
+  \caption{Total energy for the breathing crack (undamped). The trapezoidal rule is unstable; BDF2 is stable and nearly conservative.}
+  \label{fig:energy}
+\end{figure}
+
+\subsection{Choice of simulation parameters}
+Our results use the tip deflection over about 5--20 periods of mode~1.
+We need its error to be well below the 1--5\% measurement noise considered in Q2, and below the frequency changes we want to resolve in Q1.
+Table~\ref{tab:params} summarises the errors.
+We choose $N=20$ and $\dt=10^{-3}$: the spatial error is then negligible, the total error is about 0.3\% of the response amplitude, and one forward solve over $t\in[0,10]$ takes about 0.5~s.
+
+\begin{table}[h]
+  \centering\small
+  \caption{Maximum tip-deflection error of the breathing release response, relative to its amplitude.}
+  \label{tab:params}
+  \begin{tabular}{lcccc}
+    \toprule
+    & $N=10$ & $N=20$ & $N=40$ & \\
+    space ($\dt$ fixed) & $6.1\times10^{-4}$ & $3.6\times10^{-5}$ & $2.3\times10^{-6}$ & \\
+    \midrule
+    & $\dt=4{\times}10^{-3}$ & $\dt=2{\times}10^{-3}$ & $\dt=10^{-3}$ & $\dt=5{\times}10^{-4}$\\
+    time ($N=20$) & $1.3\times10^{-2}$ & $6.9\times10^{-3}$ & $2.8\times10^{-3}$ & $9.4\times10^{-4}$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%======================================================================
+\section{Results}
+%======================================================================
+\input{report/results.tex}
+
+%======================================================================
+\section{Conclusions}
+%======================================================================
+\input{report/conclusions.tex}
+
+%======================================================================
+\section*{Contributions}
+%======================================================================
+\TODO{Each member's role and approximate percentage; every member must contribute to at least one of the premise, method, implementation, or results.}
+
+\begin{center}\small
+\begin{tabular}{lll}
+  \toprule
+  Member & Main contributions & Share\\
+  \midrule
+  Akhil Boyapati & \TODO{} & \TODO{}\%\\
+  \TODO{member} & \TODO{} & \TODO{}\%\\
+  \TODO{member} & \TODO{} & \TODO{}\%\\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Reproducibility}
+All code is at \url{https://github.com/boyakhil978/AE370-Group-Project-2}.
+The package \texttt{crackbeam/} implements the method: the mesh and operators (\texttt{model.py}), the time integrators and the exact step solve (\texttt{integrator.py}), the exact linear-limit solutions (\texttt{analytic.py}), and Gauss--Newton shooting (\texttt{identify.py}).
+The scripts in \texttt{studies/} produce every figure and number in this report: \texttt{verification.py}, \texttt{dynamics.py}, and \texttt{identification.py}.
+Run them as \texttt{python -m studies.<name>} from the repository root.
+
+\section*{Acknowledgments}
+\TODO{Describe how generative AI was used. Draft: We used Claude (Anthropic) as a coding and writing assistant: to explore crack models and time integrators, to draft the solver and study scripts (which we reviewed, tested and debugged, including diagnosing the trapezoidal-rule instability), to generate figures, and to draft and edit report text. All derivations were checked by the group.}
+
+\begin{thebibliography}{9}\small
+\bibitem{dimarogonas1996} A.~D. Dimarogonas, ``Vibration of cracked structures: a state of the art review,'' \emph{Engineering Fracture Mechanics}, 55(5):831--857, 1996.
+\bibitem{friswell2002} M.~I. Friswell and J.~E.~T. Penny, ``Crack modeling for structural health monitoring,'' \emph{Structural Health Monitoring}, 1(2):139--148, 2002.
+\bibitem{chondros2001} T.~G. Chondros, A.~D. Dimarogonas, and J.~Yao, ``Vibration of a beam with a breathing crack,'' \emph{Journal of Sound and Vibration}, 239(1):57--67, 2001.
+\bibitem{ostachowicz1991} W.~M. Ostachowicz and M.~Krawczuk, ``Analysis of the effect of cracks on the natural frequencies of a cantilever beam,'' \emph{Journal of Sound and Vibration}, 150(2):191--201, 1991.
+\bibitem{strangfix} G.~Strang and G.~J. Fix, \emph{An Analysis of the Finite Element Method}, Prentice-Hall, 1973.
+\end{thebibliography}
 
 \end{document}

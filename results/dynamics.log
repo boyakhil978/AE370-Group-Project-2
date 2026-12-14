@@ -1,0 +1,13 @@
+response
+  wrote report\figures\dyn_response.pdf
+frequency
+  x_c=0.1: max |breathing - bilinear| / breathing = 0.0009
+  x_c=0.3: max |breathing - bilinear| / breathing = 0.0002
+  x_c=0.5: max |breathing - bilinear| / breathing = 0.0003
+  wrote report\figures\dyn_frequency.pdf
+maps
+  loaded cached sweep from results/dynamics.npz
+  wrote report\figures\dyn_maps.pdf
+breathing drop / open drop (resolved cells): min 0.430, max 0.855
+second harmonic at x_c=0.5: max over kappa 2.16%
+max second harmonic 12.9%  at x_c=0.1
